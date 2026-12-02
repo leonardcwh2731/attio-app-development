@@ -1,0 +1,145 @@
+# GTM Integrations: the CRM and the relationship database stay in sync, and an AI assistant can read client data but never change it
+
+> Part of Relationship Digest, a system I built and run in production for B2B creative agencies. See the [hub repo](https://github.com/leonardcwh2731/relationship-digest).
+
+## The problem
+
+Many agency founders work in a CRM, but the relationship intelligence lives in a separate
+database. Without a sync the two drift: an edit made in the CRM never reaches the database,
+and the next AI run quietly overwrites what the operator fixed. Operators also want
+enrichment and a ready-to-send draft inside the CRM they already use. And letting an AI
+assistant look at client data is risky unless it is read-only, signed-in and logged.
+
+## What this does
+
+- **Receives** signed CRM webhooks, checks the HMAC over the raw body, and queues each event
+  once, even when the CRM retries.
+- **Syncs** creates, updates, deletes and merges into the relationship database with a
+  race-safe worker, soft deletes and an echo guard for our own write-backs.
+- **Locks** any AI field the operator corrects in the CRM, so the next extraction cannot undo it.
+- **Adds** two buttons inside the CRM: find a verified email, and draft an outreach email that
+  opens pre-filled in Gmail.
+- **Serves** a read-only MCP server for an AI assistant: sign-in with an allowlist, 200-row
+  cap, secret scrubbing, an audit row per call, and a test that fails on any write.
+
+## How it works
+
+```mermaid
+flowchart LR
+    CRM[CRM person record] -- signed webhook --> WH[receiver<br/>verify + enqueue]
+    WH --> Q[(job queue<br/>UNIQUE key)]
+    Q --> W[worker<br/>claim + dispatch]
+    W -- fetch / write back --> CRM
+    W -- upsert, soft delete,<br/>respect locks --> DB[(relationship DB)]
+    W -- failed job --> AL[operator alert]
+    BTN[CRM buttons] -- bearer key --> ACT[actions<br/>enrich / compose]
+    ACT --> CRM
+    AI[AI assistant] -- bearer + allowlist --> MCP[read-only MCP]
+    MCP -- reads --> DS[(client data)]
+    MCP --> LOG[(audit log)]
+```
+
+1. **Install.** OAuth with a single-use `state` nonce. The access token is stored encrypted
+   (AES-256-GCM). A workspace can only belong to one tenant.
+2. **Receive.** Constant-time HMAC-SHA256 check over the raw bytes, workspace to tenant
+   lookup, then one queue insert. Native webhooks carry no event id, so the key is derived:
+   `sha256(workspace|object|record|event)` for creates, plus a per-delivery nonce for updates
+   (two different edits produce identical bodies).
+3. **Work.** The worker claims with `UPDATE ... WHERE id=? AND status='queued'`, so only one
+   worker runs a job. It dispatches by event type. Failed jobs are alerted and stay failed.
+4. **Own the fields.** Operator fields always follow the CRM. AI fields lock when the operator
+   changes them. AI-only fields are never read back.
+5. **Read safely.** The MCP server answers JSON-RPC (`initialize`, `tools/list`, `tools/call`)
+   only for a live token whose email is allowlisted, and logs every call.
+
+More detail: [docs/architecture.md](docs/architecture.md).
+
+## Results in production
+
+The Attio app is used by clients in production. Edits made in the CRM reach the
+relationship database, enrichment and drafting run from buttons inside the CRM, and the
+operator asks an AI assistant about client data over the read-only MCP server. The lessons that shaped the code are in [CHANGELOG.md](CHANGELOG.md).
+
+## Run it in 2 minutes
+
+```bash
+pip install -e .
+python examples/run_demo.py
+```
+
+No keys, no network. Everything runs on synthetic fixtures in `data/sample/`
+(`python scripts/make_sample_data.py` regenerates them). Part of the demo output:
+
+```text
+=== 2. Webhooks arrive (verify, resolve tenant, enqueue) ==================
+  record.created rec-001                       -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
+  same delivery retried by the CRM             -> 200 {'queued': 0, 'skipped_duplicate': 1, 'rejected': 0}
+  batch: rec-002 + rec-003                     -> 200 {'queued': 2, 'skipped_duplicate': 0, 'rejected': 0}
+  record.created (a company)                   -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
+  body altered after signing                   -> 401 {'error': 'bad_signature'}
+  unknown workspace                            -> 200 {'queued': 0, 'skipped_duplicate': 0, 'rejected': 1}
+  record.created rec-006                       -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
+  queue now: {'queued': 5}
+
+=== 3. Worker drains the queue ============================================
+  job  1  record.created  complete  created
+  job  2  record.created  complete  created
+  job  3  record.created  complete  created
+  job  4  record.created  complete  skipped: not a person record
+  job  5  record.created  failed    CRM returned 500 on write
+
+=== 4. Our own write-back fires an update webhook (echo) ==================
+  record.updated rec-001                       -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
+  job  6  record.updated  complete  skipped: echo of our own write
+
+=== 5. Operator corrects a field in the CRM -> lock =======================
+  operator sets type = client                  -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
+  job  7  record.updated  complete  updated (relationship_type_locked=on)
+  nightly AI extraction skipped ['relationship_type']; stored type stays 'client' (locked=1)
+
+=== 7. Failed jobs are alerted, never auto-retried ========================
+  queue: {'complete': 8, 'failed': 1}
+  ALERT: [CRM sync] job 5 failed for tenant tenant-a
+
+=== 9. Read-only MCP server (what an AI assistant sees) ===================
+  no token                       -> 401
+  signed in, not on allowlist    -> 401
+  initialize                     -> gtm-readonly-mcp protocol 2025-06-18
+  tools/list                     -> ['list_clients', 'get_contact', 'outcome_metrics']
+  list_clients (first row)       -> {'client_id': 'client-1', 'name': 'Demo Agency A', 'crm': 'attio', 'contacts': 23}
+    note: dashboard_token was scrubbed from the reply
+  outcome_metrics(Demo Agency A) -> {'client': 'Demo Agency A', 'suggested': 21, 'reached_out': 13, 'replied': 3, 'meetings': 3, 'bounced': 1, 'reply_rate_of_reached': 0.231}
+  get_contact(query='an', limit=5000) -> 4 rows, limit clamped to 200; first: Andrew Lloyd
+  delete_contact                 -> isError=True: Unknown tool 'delete_contact'.
+
+  audit log:
+    operator@example.com   list_clients     ok=1 rows=3 args={}
+    operator@example.com   outcome_metrics  ok=1 rows=0 args={"client": "Demo Agency A"}
+    operator@example.com   get_contact      ok=1 rows=4 args={"client": "client-3", "query": "an", "limit": 5000}
+    operator@example.com   delete_contact   ok=0 rows=0 args={"id": 1}
+```
+
+Tests: `pip install -e ".[dev,crypto]" && pytest -q` (40 tests).
+
+## Design decisions
+
+- **Enqueue, then work.** The receiver returns in milliseconds and a queue row survives
+  restarts; the cost is a few seconds of lag and a worker to watch. ([1](docs/decisions.md#1-the-receiver-only-enqueues-a-worker-does-the-work))
+- **No automatic retries.** Most failures were data problems, so retries only repeated the
+  spend; the cost is a manual re-queue for real transient errors. ([4](docs/decisions.md#4-failed-jobs-alert-and-stay-failed))
+- **Operator-pin locks.** Corrections survive the next AI run; the cost is that a locked
+  field stops improving until the operator clears it. ([5](docs/decisions.md#5-operator-pin-locks-on-ai-fields))
+
+## What I'd do next
+
+- Add a stall monitor that re-queues jobs stuck `in_progress` after a worker crash.
+- Send the operator's lock changes to a small audit table so "who decided this value" is
+  answerable per field.
+- Support a second CRM behind the same `CrmClient` interface (the queue already carries the
+  CRM name per tenant).
+
+## Stack
+
+Python 3.9+ (standard library only at runtime; `cryptography` optional for token
+encryption), SQLite, JSON-RPC 2.0 / MCP Streamable HTTP, pytest, ruff, GitHub Actions,
+gitleaks.
