@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gtm-integrations"
+name = "attio-app"
 version = "0.1.0"
-description = "Two-way CRM sync (Attio webhooks + operator actions) and a read-only MCP server for client data."
+description = "Attio app: two-way sync between Attio and a relationship database, plus in-CRM email and draft buttons."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Leonard Chin" }]

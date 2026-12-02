@@ -1,4 +1,4 @@
-title = "gtm-integrations gitleaks config"
+title = "attio-app-development gitleaks config"
 
 [extend]
 useDefault = true
