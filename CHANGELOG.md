@@ -2,16 +2,12 @@
 
 Lessons from running the production version, anonymised. Each entry says what changed and why.
 
-## 2026-10-22 - MCP server moves to sign-in with an allowlist
-The first version accepted a long access token in the connector URL. A URL is easy to paste
-into the wrong place, so access moved to Google OAuth sign-in (the claude.ai custom connector flow): short-lived tokens stored
-only as hashes, and a token is refused unless its email is on an allowlist. Removing someone
-from the list cuts access at once.
-
-## 2026-10-21 - Read-only MCP server for an AI assistant
-Added a small MCP server so the operator can ask an assistant about clients and outcomes.
-Every tool only reads; a test fails if a tool module contains a write call. Replies are
-capped at 200 rows, secret columns are dropped, and every call is logged.
+## 2026-12-02 - Find email button runs the new email waterfall
+The button now asks Reverse Contact first, then Hunter, and checks every address with
+BounceBan before writing it, all through one Monid key. Only a BounceBan "good" address is
+written back, because a catch-all domain accepts any address and a "risky" verdict is not
+proof the email will be delivered. The button's contract did not change: an email, or
+"not found".
 
 ## 2026-07-20 - Self-write echo guard
 Our worker writes back to the CRM, which fires an update webhook, which queued a job that
