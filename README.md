@@ -12,45 +12,53 @@ assistant look at client data is risky unless it is read-only, signed-in and log
 
 ## What this does
 
-- **Receives** signed CRM webhooks, checks the HMAC over the raw body, and queues each event
+- **Receives** native Attio webhooks, checks the HMAC over the raw body, and queues each event
   once, even when the CRM retries.
 - **Syncs** creates, updates, deletes and merges into the relationship database with a
   race-safe worker, soft deletes and an echo guard for our own write-backs.
 - **Locks** any AI field the operator corrects in the CRM, so the next extraction cannot undo it.
-- **Adds** two buttons inside the CRM: find a verified email, and draft an outreach email that
+- **Adds** two Attio App SDK buttons: find a verified email (Prospeo), and draft an outreach email (Claude) that
   opens pre-filled in Gmail.
-- **Serves** a read-only MCP server for an AI assistant: sign-in with an allowlist, 200-row
+- **Serves** a read-only MCP server for Claude (custom connector): Google sign-in with an allowlist, 200-row
   cap, secret scrubbing, an audit row per call, and a test that fails on any write.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    CRM[CRM person record] -- signed webhook --> WH[receiver<br/>verify + enqueue]
-    WH --> Q[(job queue<br/>UNIQUE key)]
+    ATT[Attio person record] -- "native Attio webhook<br/>(HMAC-SHA256)" --> WH[FastAPI receiver<br/>verify + enqueue]
+    WH --> Q[(webhook_jobs<br/>Supabase Postgres)]
     Q --> W[worker<br/>claim + dispatch]
-    W -- fetch / write back --> CRM
-    W -- upsert, soft delete,<br/>respect locks --> DB[(relationship DB)]
-    W -- failed job --> AL[operator alert]
-    BTN[CRM buttons] -- bearer key --> ACT[actions<br/>enrich / compose]
-    ACT --> CRM
-    AI[AI assistant] -- bearer + allowlist --> MCP[read-only MCP]
-    MCP -- reads --> DS[(client data)]
+    W -- "Attio REST API v2<br/>GET / PATCH" --> ATT
+    W -- "upsert, soft delete,<br/>respect locks" --> DB[(relationship DB<br/>Supabase Postgres)]
+    W -- failed job --> AL[Postmark alert email]
+    BTN[Attio App SDK buttons] -- bearer key --> ACT[actions<br/>Prospeo enrich / Claude draft]
+    ACT --> ATT
+    AI[Claude<br/>custom connector] -- "Google sign-in<br/>+ allowlist" --> MCP[read-only MCP server]
+    MCP -- reads --> DB
     MCP --> LOG[(audit log)]
 ```
 
-1. **Install.** OAuth with a single-use `state` nonce. The access token is stored encrypted
+In this repo Supabase is replaced by SQLite and every external tool has a mock, so the
+demo runs with no accounts. The real adapters live in `src/gtm_integrations/adapters/`.
+
+1. **Install.** Attio OAuth with a single-use `state` nonce. The access token is stored encrypted
    (AES-256-GCM). A workspace can only belong to one tenant.
-2. **Receive.** Constant-time HMAC-SHA256 check over the raw bytes, workspace to tenant
+2. **Receive.** A native Attio webhook hits the FastAPI receiver: constant-time HMAC-SHA256 check over the raw bytes, workspace to tenant
    lookup, then one queue insert. Native webhooks carry no event id, so the key is derived:
    `sha256(workspace|object|record|event)` for creates, plus a per-delivery nonce for updates
    (two different edits produce identical bodies).
 3. **Work.** The worker claims with `UPDATE ... WHERE id=? AND status='queued'`, so only one
-   worker runs a job. It dispatches by event type. Failed jobs are alerted and stay failed.
+   worker runs a job. It dispatches by event type, reading and writing Attio through REST API
+v2. Failed jobs send a Postmark email and stay failed.
 4. **Own the fields.** Operator fields always follow the CRM. AI fields lock when the operator
    changes them. AI-only fields are never read back.
-5. **Read safely.** The MCP server answers JSON-RPC (`initialize`, `tools/list`, `tools/call`)
-   only for a live token whose email is allowlisted, and logs every call.
+5. **Act in the CRM.** Two Attio App SDK buttons call the service: Prospeo finds a verified
+   email (a miss is free, a match costs a credit), Claude drafts the outreach, and the
+   button opens a pre-filled Gmail compose window.
+6. **Read safely.** Claude connects as a claude.ai custom connector. The user signs in with
+   Google; only a verified, allowlisted email gets a token. The MCP server answers JSON-RPC
+   (`initialize`, `tools/list`, `tools/call`) and logs every call.
 
 More detail: [docs/architecture.md](docs/architecture.md).
 
@@ -71,7 +79,7 @@ No keys, no network. Everything runs on synthetic fixtures in `data/sample/`
 (`python scripts/make_sample_data.py` regenerates them). Part of the demo output:
 
 ```text
-=== 2. Webhooks arrive (verify, resolve tenant, enqueue) ==================
+=== 2. Native Attio webhooks arrive (verify, resolve tenant, enqueue) =====
   record.created rec-001                       -> 200 {'queued': 1, 'skipped_duplicate': 0, 'rejected': 0}
   same delivery retried by the CRM             -> 200 {'queued': 0, 'skipped_duplicate': 1, 'rejected': 0}
   batch: rec-002 + rec-003                     -> 200 {'queued': 2, 'skipped_duplicate': 0, 'rejected': 0}
@@ -101,9 +109,10 @@ No keys, no network. Everything runs on synthetic fixtures in `data/sample/`
   queue: {'complete': 8, 'failed': 1}
   ALERT: [CRM sync] job 5 failed for tenant tenant-a
 
-=== 9. Read-only MCP server (what an AI assistant sees) ===================
+=== 9. Read-only MCP server (what Claude sees as a custom connector) ======
   no token                       -> 401
-  signed in, not on allowlist    -> 401
+  Google sign-in, not allowlisted -> token issued: False
+  Google sign-in, allowlisted    -> token issued: True
   initialize                     -> gtm-readonly-mcp protocol 2025-06-18
   tools/list                     -> ['list_clients', 'get_contact', 'outcome_metrics']
   list_clients (first row)       -> {'client_id': 'client-1', 'name': 'Demo Agency A', 'crm': 'attio', 'contacts': 23}
@@ -119,7 +128,7 @@ No keys, no network. Everything runs on synthetic fixtures in `data/sample/`
     operator@example.com   delete_contact   ok=0 rows=0 args={"id": 1}
 ```
 
-Tests: `pip install -e ".[dev,crypto]" && pytest -q` (40 tests).
+Tests: `pip install -e ".[dev,crypto]" && pytest -q` (44 tests, no network: real adapters are checked with a fake HTTP opener).
 
 ## Design decisions
 
@@ -140,6 +149,10 @@ Tests: `pip install -e ".[dev,crypto]" && pytest -q` (40 tests).
 
 ## Stack
 
-Python 3.9+ (standard library only at runtime; `cryptography` optional for token
-encryption), SQLite, JSON-RPC 2.0 / MCP Streamable HTTP, pytest, ruff, GitHub Actions,
-gitleaks.
+- **Production:** Attio (REST API v2, native webhooks, App SDK actions), FastAPI service for
+  Attio OAuth + webhooks, Flask main service, both on DigitalOcean App Platform; Supabase
+  Postgres; Prospeo (email); Anthropic Claude (drafts); Postmark (alerts); Google OAuth
+  (MCP sign-in); MCP Streamable HTTP for a claude.ai custom connector.
+- **This repo:** Python 3.9+ standard library at runtime (`cryptography` optional for
+  AES-256-GCM), SQLite in place of Supabase, mocks for every tool by default, pytest, ruff,
+  GitHub Actions, gitleaks.

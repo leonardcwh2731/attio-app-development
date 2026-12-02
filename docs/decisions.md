@@ -30,8 +30,8 @@ idempotent (the same input produces the same row), so that is safe, just a littl
 **Choice.** `UPDATE jobs SET status='in_progress' WHERE id=? AND status='queued'` and check
 the row count.
 
-**Why.** It works on any SQL store, including client libraries that do not expose
-`SELECT ... FOR UPDATE`. Two workers may read the same id; only one update changes a row.
+**Why.** It works on any SQL store, including the Supabase client, which does not
+expose `SELECT ... FOR UPDATE`. Two workers may read the same id; only one update changes a row.
 
 **Trade-off.** A worker that dies after claiming leaves the job `in_progress`. Production
 pairs this with a stall monitor; this repo does not include one.
@@ -39,7 +39,7 @@ pairs this with a stall monitor; this repo does not include one.
 ## 4. Failed jobs alert and stay failed
 
 **Choice.** No automatic retries. A failure is recorded with the error and the operator gets
-an alert. Re-queueing is a manual call.
+a Postmark alert email. Re-queueing is a manual call.
 
 **Why.** Most failures were data problems (a record shaped in an unexpected way), not
 network blips. Retrying those repeats the API and LLM spend and multiplies the alerts.
@@ -61,8 +61,8 @@ has to clear it to hand it back to the AI.
 
 ## 6. Read-only by construction for the MCP server, checked by a test
 
-**Choice.** Tools read from immutable mappings, sign-in requires a live token AND an
-allowlisted email, replies are capped at 200 rows and scrubbed, every call is logged, and a
+**Choice.** Tools read from immutable mappings, sign-in is Google OAuth and requires a
+verified, allowlisted email, replies are capped at 200 rows and scrubbed, every call is logged, and a
 test fails if a tool module contains a write.
 
 **Why.** Giving an assistant access to client data is only acceptable if it cannot change

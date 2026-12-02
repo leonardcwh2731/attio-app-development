@@ -1,5 +1,10 @@
 # Architecture
 
+Production runs on Attio, FastAPI (Attio service) + Flask (main service) on DigitalOcean App
+Platform, Supabase Postgres, Prospeo, Anthropic Claude, Postmark and Google OAuth. This repo
+swaps Supabase for SQLite and gives every tool a mock (default) plus a real adapter in
+`src/gtm_integrations/adapters/`.
+
 Two independent pieces share this repo:
 
 1. **`attio_sync`** keeps a CRM (Attio) and the relationship database in step, and adds two
@@ -11,35 +16,35 @@ Two independent pieces share this repo:
 
 ```mermaid
 flowchart LR
-    subgraph CRM["CRM (Attio)"]
+    subgraph CRM["Attio"]
         P[Person record]
-        B1[Enrich email button]
-        B2[Compose outreach button]
+        B1[App SDK: Enrich email]
+        B2[App SDK: Compose outreach]
     end
 
-    subgraph SVC["Integration service"]
+    subgraph SVC["FastAPI + Flask on DigitalOcean App Platform"]
         OA["/callback<br/>OAuth install"]
         WH["/attio<br/>webhook receiver"]
-        Q[(jobs queue<br/>UNIQUE workspace+key)]
+        Q[(webhook_jobs, Supabase Postgres<br/>UNIQUE workspace+key)]
         W[worker<br/>claim / dispatch]
         A["/actions/*<br/>bearer auth"]
     end
 
-    DB[(relationship<br/>database)]
-    AL[operator alert]
+    DB[(relationship database<br/>Supabase Postgres)]
+    AL[Postmark alert email]
 
-    P -- "record.created / updated /<br/>deleted / merged (HMAC signed)" --> WH
+    P -- "native webhook: record.created / updated /<br/>deleted / merged (HMAC signed)" --> WH
     WH -- "verify, resolve tenant,<br/>derive key, enqueue" --> Q
     Q --> W
-    W -- "fetch record" --> P
+    W -- "REST API v2 GET" --> P
     W -- "upsert, soft delete,<br/>respect locks" --> DB
-    W -- "write back<br/>(logged as self-write)" --> P
+    W -- "REST API v2 PATCH<br/>(logged as self-write)" --> P
     W -- "failed job" --> AL
     OA -- "encrypted token" --> DB
     B1 --> A
     B2 --> A
-    A -- "verified email" --> P
-    A -- "Gmail compose URL" --> B2
+    A -- "Prospeo verified email" --> P
+    A -- "Claude draft as<br/>Gmail compose URL" --> B2
 ```
 
 ### Data flow
@@ -84,12 +89,15 @@ The hosting platform strips the matched prefix before forwarding, so the service
 
 ```mermaid
 sequenceDiagram
-    participant C as Claude (MCP client)
+    participant C as Claude (custom connector)
+    participant G as Google OAuth
     participant S as McpServer.handle_http
     participant T as AccessTokens
     participant R as tools (read-only)
     participant L as AuditLog
 
+    C->>G: sign in (via authorize step)
+    G-->>T: verified email; token issued only if allowlisted
     C->>S: POST JSON-RPC + Bearer token
     S->>T: check(token)
     T-->>S: email if live AND on allowlist, else None
