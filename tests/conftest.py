@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from gtm_integrations.attio_sync import oauth, webhook, worker
-from gtm_integrations.attio_sync.crm import MockAttioClient, TokenGrant
-from gtm_integrations.attio_sync.providers import MemoryAlerter, MockExtractor
-from gtm_integrations.attio_sync.store import Store
-from gtm_integrations.sample import FakeClock
+from attio_app import oauth, webhook, worker
+from attio_app.crm import MockAttioClient, TokenGrant
+from attio_app.providers import MemoryAlerter, MockExtractor
+from attio_app.sample import FakeClock
+from attio_app.store import Store
 
 WS = "ws-test"
 SECRET = "test-signing-secret"

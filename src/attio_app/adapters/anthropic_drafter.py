@@ -6,7 +6,7 @@ import json
 import os
 from typing import Any, Dict, Optional
 
-from ..attio_sync.providers import Draft
+from ..providers import Draft
 from ._http import Opener, send
 
 MESSAGES_URL = "https://api.anthropic.com/v1/messages"
@@ -19,7 +19,7 @@ DRAFT_PROMPT = (
 
 
 class AnthropicDrafter:
-    """Real :class:`~gtm_integrations.attio_sync.providers.Drafter`."""
+    """Real :class:`~attio_app.providers.Drafter`."""
 
     def __init__(self, model: str = "claude-sonnet-4-6", opener: Optional[Opener] = None) -> None:
         self.key = os.environ["ANTHROPIC_API_KEY"]

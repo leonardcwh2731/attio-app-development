@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from conftest import person
 
-from gtm_integrations.attio_sync import sync
+from attio_app import sync
 
 
 def test_operator_edit_locks_field_and_extraction_respects_it(env):

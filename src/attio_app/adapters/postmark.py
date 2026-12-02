@@ -11,7 +11,7 @@ SEND_URL = "https://api.postmarkapp.com/email"
 
 
 class PostmarkAlerter:
-    """Real :class:`~gtm_integrations.attio_sync.providers.Alerter`."""
+    """Real :class:`~attio_app.providers.Alerter`."""
 
     def __init__(self, opener: Optional[Opener] = None) -> None:
         self.token = os.environ["POSTMARK_SERVER_TOKEN"]

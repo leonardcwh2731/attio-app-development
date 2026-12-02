@@ -5,9 +5,7 @@ from __future__ import annotations
 import io
 import json
 
-from gtm_integrations.adapters import attio, prospeo
-from gtm_integrations.readonly_mcp.security import AccessTokens
-from gtm_integrations.readonly_mcp.signin import MockGoogleSignIn, SignInFlow
+from attio_app.adapters import attio, monid_waterfall
 
 
 class FakeOpener:
@@ -50,28 +48,46 @@ def test_attio_fetch_flattens_values_and_404_means_not_a_person():
     assert client.fetch_person("tok", "rec-2") is None
 
 
-def test_prospeo_accepts_only_verified_unmasked_emails():
-    def finder(body):
-        return prospeo.ProspeoEmailFinder("key", opener=FakeOpener((200, body)))
-
-    good = {"person": {"email": {"email": "pat@example.com", "status": "VERIFIED",
-                                 "revealed": True}}}
-    masked = {"person": {"email": {"email": "p***@example.com", "status": "VERIFIED",
-                                   "revealed": False}}}
-    assert finder(good).find("Pat", "u") == "pat@example.com"
-    assert finder(masked).find("Pat", "u") is None
-    assert finder({"error": True, "error_code": "NO_MATCH"}).find("Pat", "u") is None
-    opener = FakeOpener((200, good))
-    prospeo.ProspeoEmailFinder("key", opener=opener).find("Pat", "https://x")
-    sent = json.loads(opener.requests[0].data)
-    assert sent["only_verified_email"] is True and opener.requests[0].headers["X-key"] == "key"
+def _run(data, http=200, status="COMPLETED"):
+    return {"status": status, "providerResponse": {"httpStatus": http}, "output": {"data": data}}
 
 
-def test_google_sign_in_issues_tokens_only_to_verified_allowlisted_emails():
-    tokens = AccessTokens(["operator@example.com"])
-    flow = SignInFlow(MockGoogleSignIn({"ok": "Operator@example.com",
-                                        "outsider": "x@example.com"}), tokens)
-    for code, expected in (("ok", True), ("outsider", False), ("unknown", False)):
-        state = flow.start().split("state=")[1]
-        assert (flow.finish(code, state) is not None) is expected
-        assert flow.finish(code, state) is None  # state is single-use
+def _waterfall(*replies):
+    opener = FakeOpener(*[(200, r) for r in replies])
+    return monid_waterfall.MonidEmailWaterfall("key", opener=opener, sleep=lambda _s: None), opener
+
+
+def test_waterfall_takes_reverse_contact_when_bounceban_says_good():
+    rc = _run({"result": [{"type": "personal", "value": "pat@home.example.com"},
+                          {"type": "professional", "value": "Pat@Acme.example.com"}]})
+    finder, opener = _waterfall(rc, _run({"status": "good"}))
+    assert finder.find("Pat Example", "https://x", "acme.example.com") == "pat@acme.example.com"
+    first = json.loads(opener.requests[0].data)
+    assert first["provider"] == "reversecontact" and first["input"]["body"]["url"] == "https://x"
+    assert json.loads(opener.requests[1].data)["input"]["body"]["route"] == "bounceban"
+    assert opener.requests[0].headers["Authorization"] == "Bearer key"
+
+
+def test_waterfall_falls_through_to_hunter_when_first_address_is_risky():
+    finder, opener = _waterfall(
+        _run({"result": [{"type": "professional", "value": "p@acme.example.com"}]}),
+        _run({"status": "risky"}),
+        _run({"email": "pat.example@acme.example.com"}),
+        _run({"items": [{"email": "pat.example@acme.example.com", "status": "good"}]}))
+    assert finder.find("Pat Example", "u", "acme.example.com") == "pat.example@acme.example.com"
+    hunter = json.loads(opener.requests[2].data)
+    assert hunter["provider"] == "hunterio"
+    assert hunter["input"]["queryParams"]["domain"] == "acme.example.com"
+
+
+def test_waterfall_miss_no_domain_and_polling():
+    # Reverse Contact misses (provider 404 inside a finished run); no domain, so no Hunter.
+    finder, opener = _waterfall(_run({}, http=404))
+    assert finder.find("Pat Example", "u") is None and len(opener.requests) == 1
+    # A slow provider returns a run id first; the adapter polls until it finishes.
+    finder, opener = _waterfall({"runId": "r1", "status": "RUNNING"},
+                                _run({"result": [{"type": "professional",
+                                                  "value": "p@acme.example.com"}]}),
+                                _run({"status": "bad"}), _run({}, http=404))
+    assert finder.find("Pat Example", "u", "acme.example.com") is None
+    assert opener.requests[1].full_url.endswith("/v1/runs/r1")

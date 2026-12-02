@@ -4,7 +4,7 @@ import json
 
 from conftest import SECRET, WS, evt, signed
 
-from gtm_integrations.attio_sync import webhook
+from attio_app import webhook
 
 
 def test_signature_is_checked_over_the_exact_raw_bytes():

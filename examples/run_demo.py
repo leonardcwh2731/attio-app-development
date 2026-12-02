@@ -1,8 +1,7 @@
 """End-to-end demo on synthetic fixtures. No keys, no network.
 
-Part 1 walks a CRM install, a stream of signed webhooks, the worker, an operator-pin
-lock, a failed job, and the two in-CRM operator actions.
-Part 2 talks to the read-only MCP server the way an AI assistant would.
+Walks a CRM install, a stream of signed webhooks, the worker, an operator-pin lock,
+a failed job, and the two in-CRM operator buttons.
 """
 
 from __future__ import annotations
@@ -10,13 +9,9 @@ from __future__ import annotations
 import json
 from typing import Any, Dict
 
-from gtm_integrations.attio_sync import actions, oauth, sync, webhook, worker
-from gtm_integrations.attio_sync.providers import MemoryAlerter, MockExtractor, TemplateDrafter
-from gtm_integrations.readonly_mcp import dataset
-from gtm_integrations.readonly_mcp.security import AccessTokens, AuditLog
-from gtm_integrations.readonly_mcp.server import McpServer
-from gtm_integrations.readonly_mcp.signin import MockGoogleSignIn, SignInFlow
-from gtm_integrations.sample import load_crm_env
+from attio_app import actions, oauth, sync, webhook, worker
+from attio_app.providers import MemoryAlerter, MockExtractor, TemplateDrafter
+from attio_app.sample import load_crm_env
 
 WS_A, WS_B = "ws-0001", "ws-0002"
 
@@ -47,7 +42,7 @@ def show_jobs(results: list) -> None:
         print(f"  job {r['job']:>2}  {r['event']:<15} {r['status']:<9} {r['note']}")
 
 
-def part_one() -> None:
+def main() -> None:
     env = load_crm_env()
     cipher = oauth.default_cipher()
     alerter = MemoryAlerter()
@@ -148,56 +143,5 @@ def part_one() -> None:
               f" {'yes' if c.get('deleted_in_crm_at') else 'no'}")
 
 
-def part_two() -> None:
-    heading("9. Read-only MCP server (what Claude sees as a custom connector)")
-    tokens = AccessTokens(allowlist=["operator@example.com"])
-    audit = AuditLog()
-    server = McpServer(dataset.load(), tokens, audit)
-
-    def rpc(token: Any, method: str, params: Dict[str, Any] = None, mid: int = 1):
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
-        body = json.dumps({"jsonrpc": "2.0", "id": mid, "method": method,
-                           "params": params or {}}).encode()
-        return server.handle_http(headers, body)
-
-    signin = SignInFlow(MockGoogleSignIn({"code-op": "operator@example.com",
-                                          "code-other": "someone@example.com"}), tokens)
-    print(f"  no token                       -> {rpc(None, 'tools/list')[0]}")
-    state = signin.start().split("state=")[1]
-    print(f"  Google sign-in, not allowlisted -> token issued: "
-          f"{signin.finish('code-other', state) is not None}")
-    state = signin.start().split("state=")[1]
-    tok = signin.finish("code-op", state)
-    print(f"  Google sign-in, allowlisted    -> token issued: {tok is not None}")
-    init = rpc(tok, "initialize", {"protocolVersion": "2025-06-18"})[2]["result"]
-    print(f"  initialize                     -> {init['serverInfo']['name']} "
-          f"protocol {init['protocolVersion']}")
-    names = [t["name"] for t in rpc(tok, "tools/list")[2]["result"]["tools"]]
-    print(f"  tools/list                     -> {names}")
-
-    def call(name: str, args: Dict[str, Any]) -> Any:
-        res = rpc(tok, "tools/call", {"name": name, "arguments": args})[2]["result"]
-        return res["isError"], res["content"][0]["text"]
-
-    _, text = call("list_clients", {})
-    first = json.loads(text)["clients"][0]
-    print(f"  list_clients (first row)       -> {first}")
-    print("    note: dashboard_token was scrubbed from the reply")
-    _, text = call("outcome_metrics", {"client": "Demo Agency A"})
-    print(f"  outcome_metrics(Demo Agency A) -> {json.loads(text)}")
-    _, text = call("get_contact", {"client": "client-3", "query": "an", "limit": 5000})
-    got = json.loads(text)
-    print(f"  get_contact(query='an', limit=5000) -> {len(got['contacts'])} rows, "
-          f"limit clamped to 200; first: {got['contacts'][0]['full_name']}")
-    err, text = call("delete_contact", {"id": 1})
-    print(f"  delete_contact                 -> isError={err}: {text}")
-
-    print("\n  audit log:")
-    for row in audit.entries():
-        print(f"    {row['email']:<22} {row['tool']:<16} ok={row['ok']} rows={row['rows']} "
-              f"args={row['arguments']}")
-
-
 if __name__ == "__main__":
-    part_one()
-    part_two()
+    main()

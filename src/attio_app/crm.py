@@ -1,6 +1,6 @@
 """CRM client interface and an in-memory mock.
 
-The real adapter is :class:`gtm_integrations.adapters.attio.AttioClient` (Attio REST
+The real adapter is :class:`attio_app.adapters.attio.AttioClient` (Attio REST
 API v2). The worker and actions only need four calls, so the interface
 is small enough to fake completely in tests and in the demo.
 """

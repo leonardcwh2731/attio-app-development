@@ -35,7 +35,7 @@ def hash_key(plaintext: str) -> str:
 
 def issue_api_key() -> Tuple[str, str]:
     """Return ``(plaintext, hash)``. Only the hash is stored; the plaintext is shown once."""
-    plaintext = "gtmk_" + secrets.token_urlsafe(24)
+    plaintext = "aapk_" + secrets.token_urlsafe(24)
     return plaintext, hash_key(plaintext)
 
 
@@ -67,7 +67,8 @@ def enrich_email(store: Store, crm: CrmClient, cipher: TokenCipher, finder: Emai
         person = crm.fetch_person(token, body["recordId"])
         if person is None or not person.get("linkedin"):
             raise ActionError(404, "no_linkedin")
-        email = finder.find(person.get("name", ""), person["linkedin"])
+        email = finder.find(person.get("name", ""), person["linkedin"],
+                            person.get("company_domain") or "")
         if not email:
             raise ActionError(404, "not_found")
         existing = [e for e in person.get("emails") or [] if e.lower() != email.lower()]

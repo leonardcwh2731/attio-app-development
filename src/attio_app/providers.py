@@ -45,18 +45,22 @@ class MockExtractor:
 
 
 class EmailFinder(Protocol):
-    """Finds a current, verified work email for a person."""
+    """Finds a current, verified work email for a person.
 
-    def find(self, name: str, linkedin_url: str) -> Optional[str]: ...
+    Production runs the shared email waterfall (Reverse Contact, then Hunter, every address
+    checked by BounceBan, all through the Monid gateway). See ``adapters/monid_waterfall.py``.
+    """
+
+    def find(self, name: str, linkedin_url: str, domain: str = "") -> Optional[str]: ...
 
 
-class MockProspeoFinder:
-    """Mock of the Prospeo adapter: looks emails up in a fixture map keyed by LinkedIn URL."""
+class MockEmailFinder:
+    """Mock of the email waterfall: looks emails up in a fixture map keyed by LinkedIn URL."""
 
     def __init__(self, known: Dict[str, str]) -> None:
         self.known = known
 
-    def find(self, name: str, linkedin_url: str) -> Optional[str]:
+    def find(self, name: str, linkedin_url: str, domain: str = "") -> Optional[str]:
         return self.known.get(linkedin_url)
 
 
@@ -89,7 +93,7 @@ class TemplateDrafter:
 def default_drafter() -> Drafter:
     """Claude (via the Anthropic adapter) when ANTHROPIC_API_KEY is set, else the template."""
     if os.environ.get("ANTHROPIC_API_KEY"):
-        from ..adapters.anthropic_drafter import AnthropicDrafter
+        from .adapters.anthropic_drafter import AnthropicDrafter
 
         return AnthropicDrafter()
     return TemplateDrafter()

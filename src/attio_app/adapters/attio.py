@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List, Optional
 
-from ..attio_sync.crm import TokenGrant
+from ..crm import TokenGrant
 from ._http import Opener, send
 
 API_BASE = "https://api.attio.com"
@@ -52,7 +52,7 @@ def to_attio_values(values: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class AttioClient:
-    """Real :class:`~gtm_integrations.attio_sync.crm.CrmClient` for Attio."""
+    """Real :class:`~attio_app.crm.CrmClient` for Attio."""
 
     def __init__(self, client_id: Optional[str] = None, client_secret: Optional[str] = None,
                  redirect_uri: Optional[str] = None, opener: Optional[Opener] = None) -> None:

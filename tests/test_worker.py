@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from conftest import TOKEN, evt, person
 
-from gtm_integrations.attio_sync import worker
+from attio_app import worker
 
 
 def test_only_one_claimer_wins_a_job(env):

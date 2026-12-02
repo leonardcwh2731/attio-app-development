@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .attio_sync.crm import MockAttioClient, TokenGrant
-from .attio_sync.providers import MockProspeoFinder
-from .attio_sync.store import Store
+from .crm import MockAttioClient, TokenGrant
+from .providers import MockEmailFinder
+from .store import Store
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample"
 
@@ -32,7 +32,7 @@ class FakeClock:
 class SampleEnv:
     store: Store
     crm: MockAttioClient
-    finder: MockProspeoFinder
+    finder: MockEmailFinder
     clock: FakeClock
     tenants: List[Dict[str, Any]] = field(default_factory=list)
     people: List[Dict[str, Any]] = field(default_factory=list)
@@ -55,5 +55,5 @@ def load_crm_env(path: Path = SAMPLE_DIR / "crm_fixture.json",
     first_token = data["tenants"][0]["access_token"]
     for person in data["people"]:
         crm.put_person(first_token, person)
-    return SampleEnv(store, crm, MockProspeoFinder(data["email_finder"]), clock,
+    return SampleEnv(store, crm, MockEmailFinder(data["email_finder"]), clock,
                      data["tenants"], data["people"])
