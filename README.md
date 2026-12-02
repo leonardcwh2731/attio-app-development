@@ -1,6 +1,6 @@
 # Attio App Development: edits made in Attio reach the relationship database, and email finding and drafts run from buttons inside the CRM
 
-> Part of Relationship Digest, a system I built and run in production for B2B creative agencies. See the [hub repo](https://github.com/leonardcwh2731/relationship-digest).
+> Part of Relationship Digest, a system I built and run in production for B2B creative agencies. See the [hub repo](https://github.com/leonardcwh2731/veraops).
 
 ## The problem
 
