@@ -58,16 +58,3 @@ the CRM field and relies on the echo guard to skip our own write-backs.
 
 **Trade-off.** A locked field no longer improves when new evidence arrives. The operator
 has to clear it to hand it back to the AI.
-
-## 6. Read-only by construction for the MCP server, checked by a test
-
-**Choice.** Tools read from immutable mappings, sign-in is Google OAuth and requires a
-verified, allowlisted email, replies are capped at 200 rows and scrubbed, every call is logged, and a
-test fails if a tool module contains a write.
-
-**Why.** Giving an assistant access to client data is only acceptable if it cannot change
-anything and every question is traceable. A test is a stronger promise than a code review
-comment.
-
-**Trade-off.** Any write (even a harmless one) needs a separate, deliberate path outside
-this server.
