@@ -18,19 +18,19 @@ Two independent pieces share this repo:
 flowchart LR
     subgraph CRM["Attio"]
         P[Person record]
-        B1[App SDK: Enrich email]
-        B2[App SDK: Compose outreach]
+        B1["App SDK: Enrich<br/>email"]
+        B2["App SDK: Compose<br/>outreach"]
     end
 
-    subgraph SVC["FastAPI + Flask on DigitalOcean App Platform"]
+    subgraph SVC["FastAPI + Flask on<br/>DigitalOcean App<br/>Platform"]
         OA["/callback<br/>OAuth install"]
         WH["/attio<br/>webhook receiver"]
-        Q[(webhook_jobs, Supabase Postgres<br/>UNIQUE workspace+key)]
+        Q[("webhook_jobs,<br/>Supabase Postgres<br/>UNIQUE workspace+key")]
         W[worker<br/>claim / dispatch]
         A["/actions/*<br/>bearer auth"]
     end
 
-    DB[(relationship database<br/>Supabase Postgres)]
+    DB[("relationship<br/>database<br/>Supabase Postgres")]
     AL[Postmark alert email]
 
     P -- "native webhook: record.created / updated /<br/>deleted / merged (HMAC signed)" --> WH
@@ -97,7 +97,7 @@ sequenceDiagram
     participant L as AuditLog
 
     C->>G: sign in (via authorize step)
-    G-->>T: verified email; token issued only if allowlisted
+    G-->>T: verified email, token issued only if allowlisted
     C->>S: POST JSON-RPC + Bearer token
     S->>T: check(token)
     T-->>S: email if live AND on allowlist, else None

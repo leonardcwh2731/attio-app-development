@@ -32,7 +32,7 @@ flowchart LR
     W -- "Attio REST API v2<br/>GET / PATCH" --> ATT
     W -- "upsert, soft delete,<br/>respect locks" --> DB[(relationship DB<br/>Supabase Postgres)]
     W -- failed job --> AL[Postmark alert email]
-    BTN[Attio App SDK buttons] -- bearer key --> ACT[actions<br/>Prospeo enrich / Claude draft]
+    BTN["Attio App SDK<br/>buttons"] -- bearer key --> ACT["actions<br/>Prospeo enrich /<br/>Claude draft"]
     ACT --> ATT
     AI[Claude<br/>custom connector] -- "Google sign-in<br/>+ allowlist" --> MCP[read-only MCP server]
     MCP -- reads --> DB
