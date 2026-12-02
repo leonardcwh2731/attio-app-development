@@ -18,7 +18,7 @@ from .oauth import TokenCipher, access_token_for
 from .providers import Alerter, Extractor
 from .store import Job, Store
 
-SELF_WRITE_ECHO_S = 90  # example values
+SELF_WRITE_ECHO_S = 90  # production value
 ECHO_PRONE_EVENTS = {"record.updated", "record.merged"}
 
 

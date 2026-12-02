@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Mapping, Tuple
 
 from .dataset import Dataset
 
-MAX_ROWS = 200  # hard ceiling on rows in any reply
+MAX_ROWS = 200  # production value: hard ceiling on rows in any reply
 
 REACHED = ("reached_out", "replied", "meeting", "bounced")
 REPLIED = ("replied", "meeting")

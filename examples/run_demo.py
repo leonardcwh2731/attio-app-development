@@ -15,6 +15,7 @@ from gtm_integrations.attio_sync.providers import MemoryAlerter, MockExtractor, 
 from gtm_integrations.readonly_mcp import dataset
 from gtm_integrations.readonly_mcp.security import AccessTokens, AuditLog
 from gtm_integrations.readonly_mcp.server import McpServer
+from gtm_integrations.readonly_mcp.signin import MockGoogleSignIn, SignInFlow
 from gtm_integrations.sample import load_crm_env
 
 WS_A, WS_B = "ws-0001", "ws-0002"
@@ -55,7 +56,7 @@ def part_one() -> None:
     deps = worker.WorkerDeps(env.store, env.crm, cipher, extractor, alerter)
     secret_a = env.tenants[0]["webhook_secret"]
 
-    heading("1. Install the CRM app (OAuth)")
+    heading("1. Install the Attio app (OAuth)")
     cfg = oauth.InstallConfig("https://crm.example.com/oauth/authorize", "demo-client-id",
                               "https://api.example.com/oauth/callback")
     keys = {}
@@ -75,7 +76,7 @@ def part_one() -> None:
     except oauth.OAuthError as exc:
         print(f"  replaying a used state nonce                -> refused ({exc.code})")
 
-    heading("2. Webhooks arrive (verify, resolve tenant, enqueue)")
+    heading("2. Native Attio webhooks arrive (verify, resolve tenant, enqueue)")
     created_1 = event("record.created", "rec-001")
     deliver(env, secret_a, [created_1], "record.created rec-001")
     deliver(env, secret_a, [created_1], "same delivery retried by the CRM")
@@ -120,7 +121,7 @@ def part_one() -> None:
     for a in alerter.sent:
         print(f"  ALERT: {a['subject']}")
 
-    heading("8. Operator actions from inside the CRM")
+    heading("8. Attio App SDK actions (operator buttons inside Attio)")
     auth_a = {"Authorization": f"Bearer {keys['tenant-a']}"}
     body = {"workspaceId": WS_A, "recordId": "rec-001", "object": "people"}
     print("  enrich email (tenant A key)   ->",
@@ -148,7 +149,7 @@ def part_one() -> None:
 
 
 def part_two() -> None:
-    heading("9. Read-only MCP server (what an AI assistant sees)")
+    heading("9. Read-only MCP server (what Claude sees as a custom connector)")
     tokens = AccessTokens(allowlist=["operator@example.com"])
     audit = AuditLog()
     server = McpServer(dataset.load(), tokens, audit)
@@ -159,10 +160,15 @@ def part_two() -> None:
                            "params": params or {}}).encode()
         return server.handle_http(headers, body)
 
+    signin = SignInFlow(MockGoogleSignIn({"code-op": "operator@example.com",
+                                          "code-other": "someone@example.com"}), tokens)
     print(f"  no token                       -> {rpc(None, 'tools/list')[0]}")
-    outsider = tokens.issue("someone@example.com")
-    print(f"  signed in, not on allowlist    -> {rpc(outsider, 'tools/list')[0]}")
-    tok = tokens.issue("operator@example.com")
+    state = signin.start().split("state=")[1]
+    print(f"  Google sign-in, not allowlisted -> token issued: "
+          f"{signin.finish('code-other', state) is not None}")
+    state = signin.start().split("state=")[1]
+    tok = signin.finish("code-op", state)
+    print(f"  Google sign-in, allowlisted    -> token issued: {tok is not None}")
     init = rpc(tok, "initialize", {"protocolVersion": "2025-06-18"})[2]["result"]
     print(f"  initialize                     -> {init['serverInfo']['name']} "
           f"protocol {init['protocolVersion']}")

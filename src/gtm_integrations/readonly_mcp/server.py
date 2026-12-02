@@ -18,7 +18,7 @@ from .security import AccessTokens, AuditLog, scrub
 SERVER_NAME = "gtm-readonly-mcp"
 SERVER_VERSION = "0.1.0"
 SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
-MAX_REPLY_CHARS = 100_000  # example values
+MAX_REPLY_CHARS = 200_000  # production value
 
 _BY_NAME = {name: fn for name, _desc, _schema, fn in tool_module.TOOLS}
 

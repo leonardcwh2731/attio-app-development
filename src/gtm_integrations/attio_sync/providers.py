@@ -5,21 +5,19 @@ Each has a mock that returns fixture data, so nothing here needs a key to run.
 
 from __future__ import annotations
 
-import json
 import os
-import urllib.request
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Protocol
 
 
 class Alerter(Protocol):
-    """Where a failed job is reported. Production sent an email to the operator."""
+    """Where a failed job is reported. Production emails the operator via Postmark."""
 
     def alert(self, subject: str, body: str) -> None: ...
 
 
 class MemoryAlerter:
-    """Keeps alerts in a list (tests, demo)."""
+    """Mock of the Postmark alerter: keeps alerts in a list (tests, demo)."""
 
     def __init__(self) -> None:
         self.sent: List[Dict[str, str]] = []
@@ -52,8 +50,8 @@ class EmailFinder(Protocol):
     def find(self, name: str, linkedin_url: str) -> Optional[str]: ...
 
 
-class MockEmailFinder:
-    """Looks emails up in a fixture map keyed by LinkedIn URL."""
+class MockProspeoFinder:
+    """Mock of the Prospeo adapter: looks emails up in a fixture map keyed by LinkedIn URL."""
 
     def __init__(self, known: Dict[str, str]) -> None:
         self.known = known
@@ -88,36 +86,10 @@ class TemplateDrafter:
         )
 
 
-# example prompt, simplified
-DRAFT_PROMPT = (
-    "Write a short, warm reconnection email (under 80 words) from {sender} to {name}. "
-    "Use only these facts: {facts}. Return JSON with keys subject and body."
-)
-
-
-class AnthropicDrafter:
-    """Optional real drafter. Used only when ANTHROPIC_API_KEY is set."""
-
-    def __init__(self, model: str = "claude-sonnet-4-6") -> None:
-        self.key = os.environ["ANTHROPIC_API_KEY"]
-        self.model = model
-
-    def draft(self, contact: Dict[str, Any], sender_name: str) -> Draft:
-        prompt = DRAFT_PROMPT.format(sender=sender_name, name=contact.get("full_name"),
-                                     facts=contact.get("narrative") or "none")
-        req = urllib.request.Request(
-            "https://api.anthropic.com/v1/messages",
-            data=json.dumps({"model": self.model, "max_tokens": 400,
-                             "messages": [{"role": "user", "content": prompt}]}).encode(),
-            headers={"x-api-key": self.key, "anthropic-version": "2023-06-01",
-                     "content-type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed host
-            text = json.loads(resp.read())["content"][0]["text"]
-        data = json.loads(text[text.find("{"): text.rfind("}") + 1])
-        return Draft(subject=data["subject"], body=data["body"])
-
-
 def default_drafter() -> Drafter:
-    """Pick the real drafter when a key is present, else the template one."""
-    return AnthropicDrafter() if os.environ.get("ANTHROPIC_API_KEY") else TemplateDrafter()
+    """Claude (via the Anthropic adapter) when ANTHROPIC_API_KEY is set, else the template."""
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        from ..adapters.anthropic_drafter import AnthropicDrafter
+
+        return AnthropicDrafter()
+    return TemplateDrafter()

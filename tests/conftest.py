@@ -5,7 +5,7 @@ import json
 import pytest
 
 from gtm_integrations.attio_sync import oauth, webhook, worker
-from gtm_integrations.attio_sync.crm import MockCrmClient, TokenGrant
+from gtm_integrations.attio_sync.crm import MockAttioClient, TokenGrant
 from gtm_integrations.attio_sync.providers import MemoryAlerter, MockExtractor
 from gtm_integrations.attio_sync.store import Store
 from gtm_integrations.sample import FakeClock
@@ -38,7 +38,7 @@ class Env:
     def __init__(self):
         self.clock = FakeClock()
         self.store = Store(clock=self.clock)
-        self.crm = MockCrmClient()
+        self.crm = MockAttioClient()
         self.cipher = oauth.DemoCipher()
         self.alerter = MemoryAlerter()
         self.store.add_tenant("t1", "Tenant One")
@@ -50,6 +50,17 @@ class Env:
     def deliver(self, *events):
         body, headers = signed(list(events))
         return webhook.receive_webhook(self.store, body, headers)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Real adapters must never reach the network in tests."""
+    import urllib.request
+
+    def _blocked(*_a, **_k):
+        raise AssertionError("network call attempted in a test")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _blocked)
 
 
 @pytest.fixture

@@ -1,6 +1,7 @@
 """CRM client interface and an in-memory mock.
 
-The real CRM is Attio. The worker and actions only need four calls, so the interface
+The real adapter is :class:`gtm_integrations.adapters.attio.AttioClient` (Attio REST
+API v2). The worker and actions only need four calls, so the interface
 is small enough to fake completely in tests and in the demo.
 """
 
@@ -33,8 +34,8 @@ class CrmClient(Protocol):
         """Write values onto a person record."""
 
 
-class MockCrmClient:
-    """An in-memory CRM. Records are keyed by access token so tenants stay apart."""
+class MockAttioClient:
+    """In-memory stand-in for the Attio adapter. Records are keyed by token per tenant."""
 
     def __init__(self) -> None:
         self.codes: Dict[str, TokenGrant] = {}

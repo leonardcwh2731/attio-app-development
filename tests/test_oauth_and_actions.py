@@ -8,7 +8,7 @@ from conftest import TOKEN, WS, person
 
 from gtm_integrations.attio_sync import actions, oauth, sync
 from gtm_integrations.attio_sync.crm import TokenGrant
-from gtm_integrations.attio_sync.providers import MockEmailFinder, TemplateDrafter
+from gtm_integrations.attio_sync.providers import MockProspeoFinder, TemplateDrafter
 
 CFG = oauth.InstallConfig("https://crm.example.com/authorize", "cid",
                           "https://api.example.com/oauth/callback")
@@ -59,7 +59,7 @@ BODY = {"workspaceId": WS, "recordId": "r1", "object": "people"}
 
 
 def test_action_auth_rules(env, keyed):
-    finder = MockEmailFinder({})
+    finder = MockProspeoFinder({})
     call = lambda h, b: actions.enrich_email(env.store, env.crm, env.cipher, finder, h, b)  # noqa
     assert call({}, BODY)[0] == 401
     assert call({"Authorization": "Bearer wrong"}, BODY)[0] == 401
@@ -69,11 +69,11 @@ def test_action_auth_rules(env, keyed):
 
 def test_enrich_puts_new_email_first_and_keeps_old_ones(env, keyed):
     url = "https://www.linkedin.com/in/r1-x"
-    finder = MockEmailFinder({url: "new@example.com"})
+    finder = MockProspeoFinder({url: "new@example.com"})
     status, reply = actions.enrich_email(env.store, env.crm, env.cipher, finder, keyed, BODY)
     assert status == 200 and reply["data"]["email"] == "new@example.com"
     assert env.crm.records[TOKEN]["r1"]["emails"] == ["new@example.com", "old@example.com"]
-    status, _ = actions.enrich_email(env.store, env.crm, env.cipher, MockEmailFinder({}),
+    status, _ = actions.enrich_email(env.store, env.crm, env.cipher, MockProspeoFinder({}),
                                      keyed, BODY)
     assert status == 404
 

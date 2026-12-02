@@ -39,7 +39,7 @@ class AesGcmCipher:
         self._aes = AESGCM(key)
 
     @classmethod
-    def from_env(cls, name: str = "TOKEN_ENC_KEY") -> AesGcmCipher:
+    def from_env(cls, name: str = "ATTIO_TOKEN_PASSPHRASE") -> AesGcmCipher:
         """Build from a 64-hex-char key held in an env var."""
         return cls(bytes.fromhex(os.environ[name]))
 
@@ -66,7 +66,7 @@ class DemoCipher:
 def default_cipher() -> TokenCipher:
     """AES-GCM when available (env key, else a fresh process key); demo cipher otherwise."""
     try:
-        if os.environ.get("TOKEN_ENC_KEY"):
+        if os.environ.get("ATTIO_TOKEN_PASSPHRASE"):
             return AesGcmCipher.from_env()
         return AesGcmCipher(os.urandom(32))
     except ImportError:
