@@ -15,61 +15,60 @@ Two independent pieces share this repo:
 ## CRM sync
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart LR
     subgraph CRM["Attio"]
-        P[Person record]
-        B1["App SDK: Enrich<br/>email"]
-        B2["App SDK: Compose<br/>outreach"]
+        P["Contact<br/>record"]
+        B1["Find email<br/>button"]
+        B2["Draft email<br/>button"]
     end
 
-    subgraph SVC["FastAPI + Flask on<br/>DigitalOcean App<br/>Platform"]
-        OA["/callback<br/>OAuth install"]
-        WH["/attio<br/>webhook receiver"]
-        Q[("webhook_jobs,<br/>Supabase Postgres<br/>UNIQUE workspace+key")]
-        W[worker<br/>claim / dispatch]
-        A["/actions/*<br/>bearer auth"]
+    subgraph SVC["Our service"]
+        OA["Connect<br/>the CRM"]
+        WH["Check it is<br/>real, then<br/>queue it"]
+        Q[("Waiting<br/>list, each<br/>change once")]
+        W["Handle one<br/>change at<br/>a time"]
+        A["Check the<br/>button key"]
     end
 
-    DB[("relationship<br/>database<br/>Supabase Postgres")]
-    AL[Postmark alert email]
+    DB[("Relationship<br/>database")]
+    AL["Email an<br/>alert<br/>(Postmark)"]
 
-    P -- "native webhook: record.created / updated /<br/>deleted / merged (HMAC signed)" --> WH
-    WH -- "verify, resolve tenant,<br/>derive key, enqueue" --> Q
+    P -->|"signed<br/>notice"| WH
+    WH -->|"add once"| Q
     Q --> W
-    W -- "REST API v2 GET" --> P
-    W -- "upsert, soft delete,<br/>respect locks" --> DB
-    W -- "REST API v2 PATCH<br/>(logged as self-write)" --> P
-    W -- "failed job" --> AL
-    OA -- "encrypted token" --> DB
+    W -->|"read the<br/>contact"| P
+    W -->|"save, keep<br/>your fixes"| DB
+    W -->|"write back,<br/>note it"| P
+    W -->|"if it fails"| AL
+    OA -->|"save key,<br/>encrypted"| DB
     B1 --> A
     B2 --> A
-    A -- "Prospeo verified email" --> P
-    A -- "Claude draft as<br/>Gmail compose URL" --> B2
+    A -->|"verified<br/>email<br/>(Prospeo)"| P
+    A -->|"draft opens<br/>in Gmail<br/>(Claude)"| B2
 ```
 
 ### Data flow
 
-1. **Install.** The operator creates a tenant shell and sends an install link with a
-   one-time `state` nonce. The callback swaps the code for a token, encrypts it
-   (AES-256-GCM) and binds the CRM workspace to that tenant. A workspace already bound to a
-   different tenant is refused.
-2. **Receive.** The CRM POSTs a signed delivery. The receiver checks the HMAC-SHA256 of the
-   raw body with a constant-time compare, maps `workspace_id` to a tenant (the only
-   cross-tenant lookup in the system), builds an idempotency key and inserts a job. A
-   duplicate key is counted as skipped. It returns in milliseconds.
-3. **Claim.** The worker picks the oldest queued id and runs
-   `UPDATE jobs SET status='in_progress' WHERE id=? AND status='queued'`. Only one worker's
-   update changes a row, so two workers never run the same job.
-4. **Dispatch.**
-   - `record.created`: fetch the record (skip if it is not a person), copy operator fields,
-     run AI extraction, write back to the CRM.
-   - `record.updated`: copy operator fields; a changed AI field sets its lock.
-   - `record.deleted`: soft delete (row kept for audit, no longer synced).
-   - `record.merged`: soft delete the duplicate, re-sync the survivor.
-5. **Echo guard.** Every write-back is logged. An update that arrives within a short window
-   of our own write to the same record is our echo and is skipped.
-6. **Failure.** A job that raises is marked `failed` and alerted. Nothing retries it; a human
-   re-queues it after fixing the cause.
+1. **Connect the CRM.** The operator sets up the agency and sends an install link that works
+   once. When the agency approves, the service stores the access key encrypted and ties that
+   CRM workspace to the agency. A workspace already tied to another agency is refused.
+2. **Check it is real, then queue it.** Attio sends a signed change notice. The service checks
+   the signature against the exact message, works out which agency the workspace belongs to
+   (the only lookup that crosses agencies), builds a key for the change and adds it to the
+   waiting list. A change already on the list is counted as skipped. This takes milliseconds.
+3. **Handle one change at a time.** A worker takes the oldest waiting change and marks it as
+   taken only if no one else already has, so two workers never handle the same change.
+4. **What each change does.**
+   - New contact: read it from Attio (skip it if it is not a person), copy the operator's
+     fields, run the AI extraction, write back to the CRM.
+   - Edited contact: copy the operator's fields; an AI field the operator changed gets locked.
+   - Deleted contact: hide it (kept for the record, no longer synced).
+   - Merged contacts: hide the duplicate, sync the one that was kept.
+5. **Ignore our own echo.** Every write back is noted. An edit notice that arrives soon after
+   our own write to the same contact is our echo and is skipped.
+6. **If it fails.** A change that fails is marked failed and an alert email goes out. Nothing
+   retries it; a person re-queues it after fixing the cause.
 
 ### Field ownership
 
@@ -89,31 +88,32 @@ The hosting platform strips the matched prefix before forwarding, so the service
 
 ```mermaid
 sequenceDiagram
-    participant C as Claude (custom connector)
-    participant G as Google OAuth
-    participant S as McpServer.handle_http
-    participant T as AccessTokens
-    participant R as tools (read-only)
-    participant L as AuditLog
+    participant C as Claude
+    participant G as Google sign-in
+    participant S as Our service
+    participant T as Access check
+    participant R as Read-only tools
+    participant L as Activity log
 
-    C->>G: sign in (via authorize step)
-    G-->>T: verified email, token issued only if allowlisted
-    C->>S: POST JSON-RPC + Bearer token
-    S->>T: check(token)
-    T-->>S: email if live AND on allowlist, else None
-    alt no email
-        S-->>C: 401 + WWW-Authenticate
-    else signed in
-        S->>R: tools/call(name, args)
-        R-->>S: rows (limit clamped to 200)
-        S->>S: scrub secret keys and secret-looking strings
-        S->>L: record(email, tool, scrubbed args, ok, rows, ms)
-        S-->>C: JSON-RPC result
+    C->>G: Sign in
+    G-->>T: Confirmed email, pass given only if approved
+    C->>S: Ask a question, with the pass
+    S->>T: Is this pass valid?
+    T-->>S: Yes and the email, or no
+    alt Not signed in
+        S-->>C: Refuse and ask to sign in
+    else Signed in
+        S->>R: Run the tool
+        R-->>S: Results, at most 200 rows
+        S->>S: Hide anything secret
+        S->>L: Record who asked what
+        S-->>C: Send the answer
     end
 ```
 
-- Protocol: MCP "Streamable HTTP", stateless. One JSON-RPC message (or a batch) in,
-  `application/json` out. Methods: `initialize`, `ping`, `tools/list`, `tools/call`.
-  Notifications get an empty `202`.
-- The dataset is loaded into read-only mappings. `tests/test_mcp_no_writes.py` parses the
-  tool modules and fails on any write-like call or SQL write keyword.
+- **Sign in:** Claude signs in through Google, and a pass is given only to an approved email.
+- **Ask a question:** each question carries the pass. Without a valid pass the service refuses
+  and asks Claude to sign in.
+- **Run the tool:** the tools can only read. Answers are capped at 200 rows, anything that looks
+  secret is hidden, and every question is recorded in the activity log. A test
+  (`tests/test_mcp_no_writes.py`) fails if any tool tries to change data.

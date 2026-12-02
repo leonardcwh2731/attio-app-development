@@ -25,40 +25,43 @@ assistant look at client data is risky unless it is read-only, signed-in and log
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart LR
-    ATT[Attio person record] -- "native Attio webhook<br/>(HMAC-SHA256)" --> WH[FastAPI receiver<br/>verify + enqueue]
-    WH --> Q[(webhook_jobs<br/>Supabase Postgres)]
-    Q --> W[worker<br/>claim + dispatch]
-    W -- "Attio REST API v2<br/>GET / PATCH" --> ATT
-    W -- "upsert, soft delete,<br/>respect locks" --> DB[(relationship DB<br/>Supabase Postgres)]
-    W -- failed job --> AL[Postmark alert email]
-    BTN["Attio App SDK<br/>buttons"] -- bearer key --> ACT["actions<br/>Prospeo enrich /<br/>Claude draft"]
-    ACT --> ATT
-    AI[Claude<br/>custom connector] -- "Google sign-in<br/>+ allowlist" --> MCP[read-only MCP server]
-    MCP -- reads --> DB
-    MCP --> LOG[(audit log)]
+    ATT["Contact in<br/>the CRM<br/>(Attio)"] -->|"signed<br/>notice"| WH["Check it is<br/>real, then<br/>queue it"]
+    WH --> Q[("Waiting list<br/>of changes")]
+    Q --> W["Handle one<br/>change at<br/>a time"]
+    W -->|"read and<br/>write back"| ATT
+    W -->|"save, keep<br/>your fixes"| DB[("Relationship<br/>database")]
+    W -->|"if it fails"| AL["Email an<br/>alert<br/>(Postmark)"]
+    BTN["Buttons in<br/>the CRM"] -->|"secret key"| E1["Find email<br/>(Prospeo)"]
+    BTN -->|"secret key"| D1["Write draft<br/>(Claude)"]
+    E1 & D1 --> ATT
+    AI["AI assistant<br/>(Claude)"] -->|"Google<br/>sign-in"| MCP["Read-only<br/>question<br/>service"]
+    MCP -->|"reads"| DB
+    MCP --> LOG[("Log every<br/>question")]
 ```
 
 In this repo Supabase is replaced by SQLite and every external tool has a mock, so the
 demo runs with no accounts. The real adapters live in `src/gtm_integrations/adapters/`.
 
-1. **Install.** Attio OAuth with a single-use `state` nonce. The access token is stored encrypted
-   (AES-256-GCM). A workspace can only belong to one tenant.
-2. **Receive.** A native Attio webhook hits the FastAPI receiver: constant-time HMAC-SHA256 check over the raw bytes, workspace to tenant
-   lookup, then one queue insert. Native webhooks carry no event id, so the key is derived:
-   `sha256(workspace|object|record|event)` for creates, plus a per-delivery nonce for updates
-   (two different edits produce identical bodies).
-3. **Work.** The worker claims with `UPDATE ... WHERE id=? AND status='queued'`, so only one
-   worker runs a job. It dispatches by event type, reading and writing Attio through REST API
-v2. Failed jobs send a Postmark email and stay failed.
-4. **Own the fields.** Operator fields always follow the CRM. AI fields lock when the operator
-   changes them. AI-only fields are never read back.
-5. **Act in the CRM.** Two Attio App SDK buttons call the service: Prospeo finds a verified
-   email (a miss is free, a match costs a credit), Claude drafts the outreach, and the
-   button opens a pre-filled Gmail compose window.
-6. **Read safely.** Claude connects as a claude.ai custom connector. The user signs in with
-   Google; only a verified, allowlisted email gets a token. The MCP server answers JSON-RPC
-   (`initialize`, `tools/list`, `tools/call`) and logs every call.
+1. **Connect the CRM.** The agency installs the Attio app with a one-time link. The access key
+   it grants is stored encrypted, and one CRM workspace can only belong to one agency.
+2. **Check it is real, then queue it.** Attio sends a signed change notice. The service checks
+   the signature, works out which agency the workspace belongs to, and adds the change to the
+   waiting list once. Attio's notices carry no id, so the service builds its own, and a retried
+   notice is recognised and skipped.
+3. **Handle one change at a time.** A worker takes the next change in a way that guarantees no
+   two workers take the same one, then reads and writes back to Attio as the change requires.
+   If it fails, an alert email goes out (Postmark) and the change waits for a person.
+4. **Keep your fixes.** Fields the operator owns always follow the CRM. An AI field the operator
+   corrects in the CRM is locked, so the next AI run cannot undo it. AI-only fields are never
+   read back.
+5. **Buttons in the CRM.** Two Attio buttons call the service: one finds a verified email with
+   Prospeo (a miss is free, a match costs a credit), the other has Claude draft the outreach,
+   which opens ready to send in Gmail.
+6. **Read-only question service.** Claude connects as a custom connector. The user signs in with
+   Google, and only an approved email is let in. Every question is answered read-only and
+   logged.
 
 More detail: [docs/architecture.md](docs/architecture.md).
 
