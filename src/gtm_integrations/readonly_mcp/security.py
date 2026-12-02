@@ -45,7 +45,7 @@ def allowed_emails_from_env(name: str = "MCP_ALLOWED_EMAILS") -> FrozenSet[str]:
 class AccessTokens:
     """OAuth-style access tokens: stored as hashes, short-lived, tied to an email.
 
-    In production the token came from a Google sign-in. Here :meth:`issue` stands in for
+    In production the token comes from a Google sign-in. Here :meth:`issue` stands in for
     that step. A live token is still refused if its email is not on the allowlist, so
     removing someone from the list cuts access without waiting for expiry.
     """

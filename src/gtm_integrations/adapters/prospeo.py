@@ -1,5 +1,9 @@
 """Prospeo adapter: find a verified email from a LinkedIn profile URL.
 
+Optional stand-in, not the production path. In production the Find email button runs the
+shared email waterfall: Reverse Contact, then Hunter, each address checked by BounceBan,
+all through the Monid gateway.
+
 Billing model: a match costs a credit, a miss is free, so it is a cheap first step.
 Only verified, unmasked emails are accepted; a guessed or masked address is a miss.
 """

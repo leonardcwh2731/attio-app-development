@@ -1,6 +1,6 @@
 """Read-only access to the synthetic dataset the MCP tools answer from.
 
-In production this was a database client restricted to SELECTs. Here it is a JSON file
+In production this is a database client that only runs SELECTs. Here it is a JSON file
 loaded once into immutable tuples, so a tool cannot change what the next call sees.
 """
 

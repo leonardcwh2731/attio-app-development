@@ -1,6 +1,6 @@
 """SQLite storage for tenants, the webhook job queue and the relationship database.
 
-Production ran on Postgres. SQLite keeps the demo self-contained and still lets the
+Production runs on Postgres. SQLite keeps the demo self-contained and still lets the
 tests exercise the two things that matter: a UNIQUE constraint for idempotency and a
 conditional UPDATE for a race-safe claim.
 """

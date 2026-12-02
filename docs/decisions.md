@@ -33,8 +33,8 @@ the row count.
 **Why.** It works on any SQL store, including the Supabase client, which does not
 expose `SELECT ... FOR UPDATE`. Two workers may read the same id; only one update changes a row.
 
-**Trade-off.** A worker that dies after claiming leaves the job `in_progress`. Production
-pairs this with a stall monitor; this repo does not include one.
+**Trade-off.** A worker that dies after claiming leaves the job `in_progress`. Neither
+production nor this repo recovers it automatically; a person re-queues it.
 
 ## 4. Failed jobs alert and stay failed
 
@@ -50,11 +50,11 @@ network blips. Retrying those repeats the API and LLM spend and multiplies the a
 
 **Choice.** When the operator changes an AI-classified field in the CRM, the database stores
 the value and sets a `<field>_locked` flag. Extraction skips locked fields. Clearing the
-field in the CRM releases the lock. A CRM value equal to what we already hold does not lock,
-because that is our own write coming back.
+field in the CRM releases the lock. In this repo a CRM value equal to what we already hold
+does not lock, because that is our own write coming back. Production locks on any value in
+the CRM field and relies on the echo guard to skip our own write-backs.
 
-**Why.** Without it, every nightly extraction silently undid the operator's corrections,
-and they stopped trusting the CRM.
+**Why.** Without it, the next AI extraction silently undid the operator's corrections.
 
 **Trade-off.** A locked field no longer improves when new evidence arrives. The operator
 has to clear it to hand it back to the AI.

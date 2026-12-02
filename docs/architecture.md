@@ -1,9 +1,11 @@
 # Architecture
 
 Production runs on Attio, FastAPI (Attio service) + Flask (main service) on DigitalOcean App
-Platform, Supabase Postgres, Prospeo, Anthropic Claude, Postmark and Google OAuth. This repo
-swaps Supabase for SQLite and gives every tool a mock (default) plus a real adapter in
-`src/gtm_integrations/adapters/`.
+Platform, Supabase Postgres, the email waterfall (Reverse Contact, then Hunter, checked by
+BounceBan, through Monid), Anthropic Claude, Postmark and Google OAuth. This repo swaps
+Supabase for SQLite and gives every tool a mock (default) plus a real adapter in
+`src/gtm_integrations/adapters/`. Its email adapter is Prospeo, an optional stand-in for the
+waterfall.
 
 Two independent pieces share this repo:
 
@@ -44,14 +46,15 @@ flowchart LR
     OA -->|"save key,<br/>encrypted"| DB
     B1 --> A
     B2 --> A
-    A -->|"verified<br/>email<br/>(Prospeo)"| P
+    A -->|"verified<br/>email"| P
     A -->|"draft opens<br/>in Gmail<br/>(Claude)"| B2
 ```
 
 ### Data flow
 
 1. **Connect the CRM.** The operator sets up the agency and sends an install link that works
-   once. When the agency approves, the service stores the access key encrypted and ties that
+   once (production instead attaches the install to the row the operator prepared, with no
+   single-use link). When the agency approves, the service stores the access key encrypted and ties that
    CRM workspace to the agency. A workspace already tied to another agency is refused.
 2. **Check it is real, then queue it.** Attio sends a signed change notice. The service checks
    the signature against the exact message, works out which agency the workspace belongs to
@@ -62,7 +65,8 @@ flowchart LR
 4. **What each change does.**
    - New contact: read it from Attio (skip it if it is not a person), copy the operator's
      fields, run the AI extraction, write back to the CRM.
-   - Edited contact: copy the operator's fields; an AI field the operator changed gets locked.
+   - Edited contact: copy the operator's fields; relationship type or source set by the
+     operator gets locked.
    - Deleted contact: hide it (kept for the record, no longer synced).
    - Merged contacts: hide the duplicate, sync the one that was kept.
 5. **Ignore our own echo.** Every write back is noted. An edit notice that arrives soon after

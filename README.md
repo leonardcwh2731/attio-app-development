@@ -12,13 +12,14 @@ assistant look at client data is risky unless it is read-only, signed-in and log
 
 ## What this does
 
-- **Receives** native Attio webhooks, checks the HMAC over the raw body, and queues each event
-  once, even when the CRM retries.
+- **Receives** native Attio webhooks, checks the HMAC over the raw body, and queues each new
+  record once, even when the CRM retries.
 - **Syncs** creates, updates, deletes and merges into the relationship database with a
   race-safe worker, soft deletes and an echo guard for our own write-backs.
-- **Locks** any AI field the operator corrects in the CRM, so the next extraction cannot undo it.
-- **Adds** two Attio App SDK buttons: find a verified email (Prospeo), and draft an outreach email (Claude) that
-  opens pre-filled in Gmail.
+- **Locks** the AI-classified fields (relationship type, source) once the operator corrects them
+  in the CRM, so the next extraction cannot undo it.
+- **Adds** two Attio App SDK buttons: find a verified email, and draft an outreach email (Claude)
+  that opens pre-filled in Gmail.
 - **Serves** a read-only MCP server for Claude (custom connector): Google sign-in with an allowlist, 200-row
   cap, secret scrubbing, an audit row per call, and a test that fails on any write.
 
@@ -33,7 +34,7 @@ flowchart LR
     W -->|"read and<br/>write back"| ATT
     W -->|"save, keep<br/>your fixes"| DB[("Relationship<br/>database")]
     W -->|"if it fails"| AL["Email an<br/>alert<br/>(Postmark)"]
-    BTN["Buttons in<br/>the CRM"] -->|"secret key"| E1["Find email<br/>(Prospeo)"]
+    BTN["Buttons in<br/>the CRM"] -->|"secret key"| E1["Find a<br/>verified<br/>email"]
     BTN -->|"secret key"| D1["Write draft<br/>(Claude)"]
     E1 & D1 --> ATT
     AI["AI assistant<br/>(Claude)"] -->|"Google<br/>sign-in"| MCP["Read-only<br/>question<br/>service"]
@@ -44,21 +45,25 @@ flowchart LR
 In this repo Supabase is replaced by SQLite and every external tool has a mock, so the
 demo runs with no accounts. The real adapters live in `src/gtm_integrations/adapters/`.
 
-1. **Connect the CRM.** The agency installs the Attio app with a one-time link. The access key
-   it grants is stored encrypted, and one CRM workspace can only belong to one agency.
+1. **Connect the CRM.** The agency installs the Attio app. The access key it grants is stored
+   encrypted, and one CRM workspace can only belong to one agency. (Production attaches the
+   install to a row the operator prepared for the agency; this repo uses a single-use install
+   link instead.)
 2. **Check it is real, then queue it.** Attio sends a signed change notice. The service checks
    the signature, works out which agency the workspace belongs to, and adds the change to the
-   waiting list once. Attio's notices carry no id, so the service builds its own, and a retried
-   notice is recognised and skipped.
+   waiting list. Attio's notices carry no id, so the service builds its own, and a retried
+   new-record notice is recognised and skipped.
 3. **Handle one change at a time.** A worker takes the next change in a way that guarantees no
    two workers take the same one, then reads and writes back to Attio as the change requires.
    If it fails, an alert email goes out (Postmark) and the change waits for a person.
-4. **Keep your fixes.** Fields the operator owns always follow the CRM. An AI field the operator
-   corrects in the CRM is locked, so the next AI run cannot undo it. AI-only fields are never
-   read back.
-5. **Buttons in the CRM.** Two Attio buttons call the service: one finds a verified email with
-   Prospeo (a miss is free, a match costs a credit), the other has Claude draft the outreach,
-   which opens ready to send in Gmail.
+4. **Keep your fixes.** Fields the operator owns always follow the CRM. The AI-classified
+   relationship type and source are locked once the operator sets them in the CRM, so the next
+   AI run cannot undo them. AI-only fields are never read back.
+5. **Buttons in the CRM.** Two Attio buttons call the service: one finds a verified email, the
+   other has Claude draft the outreach, which opens ready to send in Gmail. In production the
+   email button runs the shared email waterfall (Reverse Contact, then Hunter, each address
+   checked by BounceBan, through the Monid gateway). This repo ships a Prospeo adapter as an
+   optional stand-in; it is not the production path.
 6. **Read-only question service.** Claude connects as a custom connector. The user signs in with
    Google, and only an approved email is let in. Every question is answered read-only and
    logged.
@@ -67,7 +72,7 @@ More detail: [docs/architecture.md](docs/architecture.md).
 
 ## Results in production
 
-The Attio app is used by clients in production. Edits made in the CRM reach the
+The Attio app is used in production by a client agency. Edits made in the CRM reach the
 relationship database, enrichment and drafting run from buttons inside the CRM, and the
 operator asks an AI assistant about client data over the read-only MCP server. The lessons that shaped the code are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -154,8 +159,9 @@ Tests: `pip install -e ".[dev,crypto]" && pytest -q` (44 tests, no network: real
 
 - **Production:** Attio (REST API v2, native webhooks, App SDK actions), FastAPI service for
   Attio OAuth + webhooks, Flask main service, both on DigitalOcean App Platform; Supabase
-  Postgres; Prospeo (email); Anthropic Claude (drafts); Postmark (alerts); Google OAuth
-  (MCP sign-in); MCP Streamable HTTP for a claude.ai custom connector.
+  Postgres; Reverse Contact, Hunter and BounceBan via Monid (email); Anthropic Claude
+  (drafts); Postmark (alerts); Google OAuth (MCP sign-in); MCP Streamable HTTP for a
+  claude.ai custom connector.
 - **This repo:** Python 3.9+ standard library at runtime (`cryptography` optional for
-  AES-256-GCM), SQLite in place of Supabase, mocks for every tool by default, pytest, ruff,
-  GitHub Actions, gitleaks.
+  AES-256-GCM), Prospeo as an optional email adapter, SQLite in place of Supabase, mocks for
+  every tool by default, pytest, ruff, GitHub Actions, gitleaks.

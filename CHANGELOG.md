@@ -25,7 +25,7 @@ soft (the row is kept for audit). Update events got a per-delivery key because t
 edits produce identical webhook bodies.
 
 ## 2026-05-07 - Operator-pin locks
-A nightly AI extraction overwrote relationship types an operator had corrected in the CRM.
+An AI extraction overwrote relationship types an operator had corrected in the CRM.
 A CRM edit to an AI field now locks it until the operator clears it.
 
 ## 2026-05-07 - Derived idempotency key
