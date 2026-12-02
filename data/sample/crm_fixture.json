@@ -1,0 +1,103 @@
+{
+  "tenants": [
+    {
+      "tenant_id": "tenant-a",
+      "display_name": "Demo Agency A",
+      "workspace_id": "ws-0001",
+      "access_token": "demo-access-token-a",
+      "webhook_secret": "demo-signing-secret-a"
+    },
+    {
+      "tenant_id": "tenant-b",
+      "display_name": "Demo Agency B",
+      "workspace_id": "ws-0002",
+      "access_token": "demo-access-token-b",
+      "webhook_secret": "demo-signing-secret-b"
+    }
+  ],
+  "people": [
+    {
+      "object": "people",
+      "record_id": "rec-001",
+      "name": "Mario Hernandez",
+      "emails": [
+        "mario.hernandez@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/mario-hernandez-pdei-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "people",
+      "record_id": "rec-002",
+      "name": "Clinton Aguilar",
+      "emails": [
+        "clinton.aguilar@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/clinton-aguilar-gncf-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "people",
+      "record_id": "rec-003",
+      "name": "Ryan Jones",
+      "emails": [
+        "ryan.jones@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/ryan-jones-fjbd-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "people",
+      "record_id": "rec-004",
+      "name": "Margaret Martinez",
+      "emails": [
+        "margaret.martinez@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/margaret-martinez-oool-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "people",
+      "record_id": "rec-005",
+      "name": "Stacie Ray",
+      "emails": [
+        "stacie.ray@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/stacie-ray-zdoc-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "people",
+      "record_id": "rec-006",
+      "name": "Angela Anderson",
+      "emails": [
+        "angela.anderson@example.com"
+      ],
+      "linkedin": "https://www.linkedin.com/in/angela-anderson-ajih-example",
+      "relationship_type": null,
+      "source": null,
+      "do_not_contact": false
+    },
+    {
+      "object": "companies",
+      "record_id": "rec-co-1",
+      "name": "Acme Studio"
+    }
+  ],
+  "email_finder": {
+    "https://www.linkedin.com/in/mario-hernandez-pdei-example": "mario.hernandez.new@example.com",
+    "https://www.linkedin.com/in/clinton-aguilar-gncf-example": "clinton.aguilar.new@example.com",
+    "https://www.linkedin.com/in/ryan-jones-fjbd-example": "ryan.jones.new@example.com",
+    "https://www.linkedin.com/in/margaret-martinez-oool-example": "margaret.martinez.new@example.com"
+  }
+}

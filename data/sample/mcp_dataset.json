@@ -1,0 +1,704 @@
+{
+  "clients": [
+    {
+      "client_id": "client-1",
+      "name": "Demo Agency A",
+      "crm": "attio",
+      "dashboard_token": "dtok-KtJRlgLKOmxgJTeK"
+    },
+    {
+      "client_id": "client-2",
+      "name": "Demo Agency B",
+      "crm": "none",
+      "dashboard_token": "dtok-dNnFRIBXuDLDxtpY"
+    },
+    {
+      "client_id": "client-3",
+      "name": "Demo Agency C",
+      "crm": "attio",
+      "dashboard_token": "dtok-lSXpfKtHFvUCsMeh"
+    }
+  ],
+  "contacts": [
+    {
+      "client_id": "client-1",
+      "full_name": "William Martin",
+      "work_email": "william.martin@example.com",
+      "company": "Globex Creative",
+      "title": "Records manager",
+      "tier": "B",
+      "suggested_on": "2026-08-21",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Robert Hayden",
+      "work_email": "robert.hayden@example.com",
+      "company": "Northwind Media",
+      "title": "Surveyor, insurance",
+      "tier": "B",
+      "suggested_on": "2026-07-12",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Ashley Hutchinson",
+      "work_email": "ashley.hutchinson@example.com",
+      "company": "Initech Labs",
+      "title": "Maintenance engineer",
+      "tier": "A",
+      "suggested_on": "2026-08-17",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Brooke Riley",
+      "work_email": "brooke.riley@example.com",
+      "company": "Initech Labs",
+      "title": "Chief Financial Officer",
+      "tier": "A",
+      "suggested_on": "2026-09-08",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Shirley Wells",
+      "work_email": "shirley.wells@example.com",
+      "company": "Northwind Media",
+      "title": "Biochemist, clinical",
+      "tier": "A",
+      "suggested_on": "2026-10-09",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Jessica Collins",
+      "work_email": "jessica.collins@example.com",
+      "company": "Acme Studio",
+      "title": "Product designer",
+      "tier": "C",
+      "suggested_on": "2026-09-26",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Justin Cruz",
+      "work_email": "justin.cruz@example.com",
+      "company": "Initech Labs",
+      "title": "Advice worker",
+      "tier": "A",
+      "suggested_on": "2026-10-10",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Shelia Kelly",
+      "work_email": "shelia.kelly@example.com",
+      "company": "Vandelay Goods",
+      "title": "Research officer, political party",
+      "tier": "A",
+      "suggested_on": "2026-10-01",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Brian Tate",
+      "work_email": "brian.tate@example.com",
+      "company": "Globex Creative",
+      "title": "Firefighter",
+      "tier": "A",
+      "suggested_on": "2026-07-20",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Raymond Rangel",
+      "work_email": "raymond.rangel@example.com",
+      "company": "Hooli Retail",
+      "title": "Dietitian",
+      "tier": "A",
+      "suggested_on": "2026-09-14",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Shane Dunn",
+      "work_email": "shane.dunn@example.com",
+      "company": "Acme Studio",
+      "title": "Planning and development surveyor",
+      "tier": "C",
+      "suggested_on": "2026-11-12",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Michelle Ramirez",
+      "work_email": "michelle.ramirez@example.com",
+      "company": "Vandelay Goods",
+      "title": "Mechanical engineer",
+      "tier": "B",
+      "suggested_on": "2026-09-02",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Felicia James",
+      "work_email": "felicia.james@example.com",
+      "company": "Hooli Retail",
+      "title": "Charity fundraiser",
+      "tier": "B",
+      "suggested_on": "2026-08-05",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Gregory Hall",
+      "work_email": "gregory.hall@example.com",
+      "company": "Initech Labs",
+      "title": "Radio producer",
+      "tier": "A",
+      "suggested_on": "2026-08-05",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Mariah White",
+      "work_email": "mariah.white@example.com",
+      "company": "Hooli Retail",
+      "title": "Dancer",
+      "tier": "C",
+      "suggested_on": "2026-08-12",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Robert Wood",
+      "work_email": "robert.wood@example.com",
+      "company": "Northwind Media",
+      "title": "Comptroller",
+      "tier": "A",
+      "suggested_on": "2026-09-25",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Hannah Robertson",
+      "work_email": "hannah.robertson@example.com",
+      "company": "Hooli Retail",
+      "title": "Audiological scientist",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Stephen Pitts",
+      "work_email": "stephen.pitts@example.com",
+      "company": "Northwind Media",
+      "title": "Surveyor, land/geomatics",
+      "tier": "C",
+      "suggested_on": "2026-11-22",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Philip Ross",
+      "work_email": "philip.ross@example.com",
+      "company": "Hooli Retail",
+      "title": "Oncologist",
+      "tier": "B",
+      "suggested_on": "2026-07-16",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Bryan Jones",
+      "work_email": "bryan.jones@example.com",
+      "company": "Stark Outdoor",
+      "title": "Designer, textile",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Daniel Burke",
+      "work_email": "daniel.burke@example.com",
+      "company": "Stark Outdoor",
+      "title": "Tax adviser",
+      "tier": "C",
+      "suggested_on": "2026-07-16",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Edward Garcia",
+      "work_email": "edward.garcia@example.com",
+      "company": "Umbrella Brands",
+      "title": "Agricultural engineer",
+      "tier": "C",
+      "suggested_on": "2026-08-25",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-1",
+      "full_name": "Chad Clark",
+      "work_email": "chad.clark@example.com",
+      "company": "Stark Outdoor",
+      "title": "Forensic psychologist",
+      "tier": "B",
+      "suggested_on": "2026-08-27",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Stephanie Guzman",
+      "work_email": "stephanie.guzman@example.com",
+      "company": "Acme Studio",
+      "title": "Commercial art gallery manager",
+      "tier": "B",
+      "suggested_on": "2026-09-11",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Melinda Kaiser",
+      "work_email": "melinda.kaiser@example.com",
+      "company": "Stark Outdoor",
+      "title": "Radio broadcast assistant",
+      "tier": "A",
+      "suggested_on": "2026-09-09",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Larry Thomas",
+      "work_email": "larry.thomas@example.com",
+      "company": "Initech Labs",
+      "title": "Geochemist",
+      "tier": "B",
+      "suggested_on": "2026-10-22",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Timothy Holt",
+      "work_email": "timothy.holt@example.com",
+      "company": "Northwind Media",
+      "title": "Engineer, land",
+      "tier": "A",
+      "suggested_on": "2026-09-17",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Stephanie Rice",
+      "work_email": "stephanie.rice@example.com",
+      "company": "Globex Creative",
+      "title": "Speech and language therapist",
+      "tier": "B",
+      "suggested_on": null,
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Robin Chang",
+      "work_email": "robin.chang@example.com",
+      "company": "Vandelay Goods",
+      "title": "Chemist, analytical",
+      "tier": "B",
+      "suggested_on": "2026-08-15",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Heather Green",
+      "work_email": "heather.green@example.com",
+      "company": "Initech Labs",
+      "title": "Diplomatic Services operational officer",
+      "tier": "A",
+      "suggested_on": "2026-08-25",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Michael Walker",
+      "work_email": "michael.walker@example.com",
+      "company": "Initech Labs",
+      "title": "Retail buyer",
+      "tier": "A",
+      "suggested_on": "2026-09-21",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Mark Walker",
+      "work_email": "mark.walker@example.com",
+      "company": "Umbrella Brands",
+      "title": "Engineer, broadcasting (operations)",
+      "tier": "B",
+      "suggested_on": "2026-11-01",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Linda Cardenas",
+      "work_email": "linda.cardenas@example.com",
+      "company": "Hooli Retail",
+      "title": "Ergonomist",
+      "tier": "C",
+      "suggested_on": "2026-10-21",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "James Vasquez",
+      "work_email": "james.vasquez@example.com",
+      "company": "Acme Studio",
+      "title": "Air broker",
+      "tier": "B",
+      "suggested_on": null,
+      "outcome_stage": "replied"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Kristy Kennedy",
+      "work_email": "kristy.kennedy@example.com",
+      "company": "Vandelay Goods",
+      "title": "Trade union research officer",
+      "tier": "B",
+      "suggested_on": "2026-07-30",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Sue West",
+      "work_email": "sue.west@example.com",
+      "company": "Vandelay Goods",
+      "title": "Magazine journalist",
+      "tier": "A",
+      "suggested_on": "2026-11-20",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Stephanie Diaz",
+      "work_email": "stephanie.diaz@example.com",
+      "company": "Stark Outdoor",
+      "title": "Ergonomist",
+      "tier": "A",
+      "suggested_on": "2026-08-03",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Theodore Morgan",
+      "work_email": "theodore.morgan@example.com",
+      "company": "Northwind Media",
+      "title": "Travel agency manager",
+      "tier": "A",
+      "suggested_on": "2026-09-12",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Mary Mendoza",
+      "work_email": "mary.mendoza@example.com",
+      "company": "Hooli Retail",
+      "title": "Chartered accountant",
+      "tier": "C",
+      "suggested_on": "2026-10-08",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Mary Wilson",
+      "work_email": "mary.wilson@example.com",
+      "company": "Vandelay Goods",
+      "title": "Engineer, communications",
+      "tier": "A",
+      "suggested_on": "2026-08-29",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Timothy White",
+      "work_email": "timothy.white@example.com",
+      "company": "Hooli Retail",
+      "title": "Learning mentor",
+      "tier": "B",
+      "suggested_on": "2026-10-28",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Christopher Shah",
+      "work_email": "christopher.shah@example.com",
+      "company": "Stark Outdoor",
+      "title": "Psychologist, educational",
+      "tier": "B",
+      "suggested_on": "2026-10-18",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Richard Arroyo",
+      "work_email": "richard.arroyo@example.com",
+      "company": "Northwind Media",
+      "title": "Doctor, hospital",
+      "tier": "C",
+      "suggested_on": "2026-10-19",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Victoria Johnson",
+      "work_email": "victoria.johnson@example.com",
+      "company": "Globex Creative",
+      "title": "Psychologist, occupational",
+      "tier": "C",
+      "suggested_on": "2026-09-28",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Lindsay Thomas",
+      "work_email": "lindsay.thomas@example.com",
+      "company": "Hooli Retail",
+      "title": "Public relations account executive",
+      "tier": "A",
+      "suggested_on": "2026-11-03",
+      "outcome_stage": "meeting"
+    },
+    {
+      "client_id": "client-2",
+      "full_name": "Diane Bell",
+      "work_email": "diane.bell@example.com",
+      "company": "Umbrella Brands",
+      "title": "Conservator, museum/gallery",
+      "tier": "C",
+      "suggested_on": null,
+      "outcome_stage": "replied"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Andrew Lloyd",
+      "work_email": "andrew.lloyd@example.com",
+      "company": "Hooli Retail",
+      "title": "Civil engineer, contracting",
+      "tier": "A",
+      "suggested_on": "2026-10-19",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Alisha Peck",
+      "work_email": "alisha.peck@example.com",
+      "company": "Hooli Retail",
+      "title": "Engineer, broadcasting (operations)",
+      "tier": "C",
+      "suggested_on": "2026-09-04",
+      "outcome_stage": "replied"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Margaret Clark",
+      "work_email": "margaret.clark@example.com",
+      "company": "Initech Labs",
+      "title": "Horticulturist, commercial",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "replied"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Walter Gallagher",
+      "work_email": "walter.gallagher@example.com",
+      "company": "Initech Labs",
+      "title": "Sport and exercise psychologist",
+      "tier": "A",
+      "suggested_on": "2026-08-19",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Robert Anderson",
+      "work_email": "robert.anderson@example.com",
+      "company": "Acme Studio",
+      "title": "Manufacturing systems engineer",
+      "tier": "A",
+      "suggested_on": "2026-11-16",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Rachael Bates",
+      "work_email": "rachael.bates@example.com",
+      "company": "Initech Labs",
+      "title": "Scientist, forensic",
+      "tier": "C",
+      "suggested_on": "2026-11-01",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Robert Hardin",
+      "work_email": "robert.hardin@example.com",
+      "company": "Hooli Retail",
+      "title": "Ship broker",
+      "tier": "B",
+      "suggested_on": "2026-09-15",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Edwin Dixon",
+      "work_email": "edwin.dixon@example.com",
+      "company": "Stark Outdoor",
+      "title": "Education officer, museum",
+      "tier": "A",
+      "suggested_on": "2026-11-10",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Charlotte Parsons",
+      "work_email": "charlotte.parsons@example.com",
+      "company": "Acme Studio",
+      "title": "Counsellor",
+      "tier": "B",
+      "suggested_on": null,
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Thomas Hardy",
+      "work_email": "thomas.hardy@example.com",
+      "company": "Northwind Media",
+      "title": "Journalist, magazine",
+      "tier": "C",
+      "suggested_on": "2026-09-23",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Faith Schmidt",
+      "work_email": "faith.schmidt@example.com",
+      "company": "Initech Labs",
+      "title": "Claims inspector/assessor",
+      "tier": "B",
+      "suggested_on": null,
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Nicole Brown",
+      "work_email": "nicole.brown@example.com",
+      "company": "Hooli Retail",
+      "title": "Archivist",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Kelsey Romero",
+      "work_email": "kelsey.romero@example.com",
+      "company": "Vandelay Goods",
+      "title": "Biomedical scientist",
+      "tier": "B",
+      "suggested_on": "2026-09-24",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Scott Salazar",
+      "work_email": "scott.salazar@example.com",
+      "company": "Globex Creative",
+      "title": "Science writer",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "James Ramirez",
+      "work_email": "james.ramirez@example.com",
+      "company": "Stark Outdoor",
+      "title": "Purchasing manager",
+      "tier": "C",
+      "suggested_on": "2026-09-16",
+      "outcome_stage": "replied"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "William Wright",
+      "work_email": "william.wright@example.com",
+      "company": "Stark Outdoor",
+      "title": "Futures trader",
+      "tier": "C",
+      "suggested_on": null,
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Sandra Orozco",
+      "work_email": "sandra.orozco@example.com",
+      "company": "Globex Creative",
+      "title": "Product/process development scientist",
+      "tier": "A",
+      "suggested_on": "2026-07-31",
+      "outcome_stage": "bounced"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Derrick Martinez",
+      "work_email": "derrick.martinez@example.com",
+      "company": "Northwind Media",
+      "title": "Buyer, industrial",
+      "tier": "C",
+      "suggested_on": "2026-09-06",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Emily Patterson",
+      "work_email": "emily.patterson@example.com",
+      "company": "Initech Labs",
+      "title": "Immunologist",
+      "tier": "A",
+      "suggested_on": "2026-08-02",
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Kristen Prince",
+      "work_email": "kristen.prince@example.com",
+      "company": "Initech Labs",
+      "title": "Medical secretary",
+      "tier": "C",
+      "suggested_on": "2026-07-24",
+      "outcome_stage": "reached_out"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Douglas Andrade",
+      "work_email": "douglas.andrade@example.com",
+      "company": "Globex Creative",
+      "title": "English as a foreign language teacher",
+      "tier": "A",
+      "suggested_on": null,
+      "outcome_stage": "suggested"
+    },
+    {
+      "client_id": "client-3",
+      "full_name": "Julie Davis",
+      "work_email": "julie.davis@example.com",
+      "company": "Stark Outdoor",
+      "title": "Designer, textile",
+      "tier": "C",
+      "suggested_on": "2026-11-12",
+      "outcome_stage": "meeting"
+    }
+  ]
+}
