@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gtm-integrations"
+version = "0.1.0"
+description = "Two-way CRM sync (Attio webhooks + operator actions) and a read-only MCP server for client data."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Leonard Chin" }]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+crypto = ["cryptography>=41"]
+dev = ["pytest>=7", "ruff>=0.4", "faker>=20"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
