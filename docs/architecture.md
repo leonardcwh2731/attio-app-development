@@ -15,7 +15,7 @@ Two independent pieces share this repo:
 ## CRM sync
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
 flowchart LR
     subgraph CRM["Attio"]
         P["Contact<br/>record"]

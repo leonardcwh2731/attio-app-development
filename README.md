@@ -25,7 +25,7 @@ assistant look at client data is risky unless it is read-only, signed-in and log
 ## How it works
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
 flowchart LR
     ATT["Contact in<br/>the CRM<br/>(Attio)"] -->|"signed<br/>notice"| WH["Check it is<br/>real, then<br/>queue it"]
     WH --> Q[("Waiting list<br/>of changes")]
